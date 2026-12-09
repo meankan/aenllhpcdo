@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEN/LLH PCDO Progress Portal</title>
+<style>
+:root{--navy:#496b83;--blue:#6f9db5;--bg:#f5f8f8;--line:#dce6e8;--ink:#263943;--muted:#71838b;--green:#6f9b8a;--pale:#edf4f4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:#dcebed;color:#294653;padding:18px clamp(14px,4vw,42px);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #cbdde0}
+h1{font-size:clamp(20px,3vw,28px);margin:0}header p{margin:5px 0 0;color:#58717a}
+main{max-width:1600px;margin:22px auto;padding:0 14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 7px #2546530a}
+.toolbar,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.toolbar>*{flex:1;min-width:150px}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:5px;color:#526a73}
+input,select,textarea,button{font:inherit;border:1px solid #cbd9dc;border-radius:7px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:48px;resize:vertical}button{background:#7da9b8;color:#fff;border:0;font-weight:700;cursor:pointer;width:auto;padding:10px 15px}
+button.secondary{background:#e7eff0;color:#36535e}button.danger{background:#c98787}button:disabled{opacity:.4;cursor:not-allowed}
+h2{margin:0 0 12px;font-size:19px;color:#496b83}.hint{color:var(--muted);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.stat{background:#f4f8f8;border:1px solid var(--line);border-radius:9px;padding:12px}.stat b{display:block;font-size:23px;color:#496b83}
+table{border-collapse:collapse;width:100%;min-width:1120px}th,td{border:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}th{background:#eaf2f3;color:#3c5b67;position:sticky;top:0;z-index:1}td input,td textarea{min-width:90px}td .itemname{min-width:210px;font-weight:600}.tablewrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:8px}
+.status{padding:4px 8px;border-radius:20px;background:#edf4e9;color:#55744e;font-size:12px;font-weight:bold}.hidden{display:none!important}
+.login-card{max-width:460px;margin:7vh auto}.login-card h2{margin-bottom:8px}
+footer{color:var(--muted);text-align:center;font-size:12px;padding:15px}
+@media print{header,.noprint,button{display:none!important}body{background:white}.panel{box-shadow:none;border:0;padding:0}main{max-width:none;margin:0}.tablewrap{max-height:none;overflow:visible}table{min-width:0;font-size:8px}th{position:static}td,th{padding:3px}}
+</style>
+</head>
+<body>
+<header><div><h1>PCDO UNDER AEN/LLH</h1><p>Monthly itemwise progress · AEN/LLH · HOWRAH DIVISION</p></div><span class="status">E. RLY</span></header>
+<main>
+<section class="panel login-card" id="loginPanel">
+  <h2>Portal Login</h2>
+  <p class="hint">Sign in with your assigned unit credentials.</p>
+  <form id="loginForm">
+    <label for="loginId">Login ID</label><input id="loginId" autocomplete="username" required placeholder="Enter login ID">
+    <label for="loginPassword" style="margin-top:10px">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter password">
+    <button type="submit" style="margin-top:14px">Login</button>
+    <p id="loginError" class="hint" style="color:#b45c5c"></p>
+  </form>
+  <p class="hint">Unit login IDs and passwords: HGY, TAK, LLH and BLY (each unit uses its own code as both ID and password). Admin demo login: ADMIN / ADMIN.</p>
+</section>
+<div id="portal" class="hidden">
+<section class="panel noprint">
+ <div class="toolbar">
+  <div><label>Signed in as</label><div id="signedInAs" style="font-weight:700"></div></div>
+  <div><label for="month">Reporting month</label><input type="month" id="month" value="2026-11"></div>
+  <div><label>Data storage</label><div class="hint">Saved in this browser only (local storage)</div></div>
+  <div style="flex:0"><button class="secondary" id="logoutBtn">Logout</button></div>
+ </div>
+ <p class="hint">This is a browser-only demonstration. Login credentials and data are not protected by a secure server; use server-side authentication before operational deployment.</p>
+</section>
+<section class="panel" id="dashboard"><h2>Monthly status</h2><div class="stats" id="stats"></div></section>
+<section class="panel" id="entryPanel">
+ <div class="row" style="justify-content:space-between"><h2 id="entryTitle">Unit monthly entry</h2><span class="status" id="saveStatus">Draft</span></div>
+ <p class="hint">Enter monthly progress, location and remarks itemwise. Cumulative progress is calculated from April through March of the financial year.</p>
+ <div class="tablewrap"><table><thead><tr><th>Sl. No.</th><th>Item</th><th>Unit</th><th>Progress During Month</th><th>Location</th><th>Remarks</th><th>Cumulative Progress (Apr–Mar)</th></tr></thead><tbody id="entryRows"></tbody></table></div>
+ <div class="row noprint" style="margin-top:12px"><button id="saveBtn">Save Draft</button><button id="submitBtn">Submit to AEN/LLH</button><button class="secondary" id="clearBtn">Clear this month's unit entry</button></div>
+</section>
+<section class="panel hidden" id="adminPanel">
+ <h2>Admin consolidated report</h2>
+ <p class="hint">Admin can edit unit-wise monthly progress, total monthly progress, Location and Remarks. Cumulative progress is auto-calculated for April–March.</p>
+ <div class="tablewrap"><table><thead><tr><th>Sl. No.</th><th>Item</th><th>Unit</th><th>HGY Progress</th><th>TAK Progress</th><th>LLH Progress</th><th>BLY Progress</th><th>Total monthly progress</th><th>Location</th><th>Remarks</th><th>Cumulative Progress (Apr–Mar)</th></tr></thead><tbody id="adminRows"></tbody></table></div>
+ <div class="row noprint" style="margin-top:12px"><button id="exportBtn">Export consolidated CSV (Excel compatible)</button><button id="printBtn" class="secondary">Print / Save as PDF</button></div>
+</section>
+<section class="panel hidden noprint" id="masterPanel">
+ <h2>Master item management — Admin only</h2>
+ <div class="toolbar"><div><label>Sl. No.</label><input id="newSl" placeholder="e.g. 70"></div><div><label>Item description</label><input id="newName" placeholder="Item name"></div><div><label>Unit</label><input id="newUnit" placeholder="Km / Nos / Cum"></div><div style="align-self:end"><button id="addItem">Add item</button></div></div>
+ <p class="hint">Remove is implemented as deactivate, so previous report history can be retained.</p><div id="masterItems"></div>
+</section>
+<footer>PCDO Reporting Portal · Assistant Engineer/Liluah · Howrah Division · Eastern Railway</footer>
+</div>
+</main>
+<script>
+const initialItems = [{"row": 3, "sl": "1.0", "name": "TRR(P) (KM)", "unit": "Km"}, {"row": 4, "sl": "", "name": "TSR(P) (KM)", "unit": "Km"}, {"row": 5, "sl": "", "name": "TRR(S) (KM)", "unit": "Km"}, {"row": 6, "sl": "", "name": "TSR(S) (KM)", "unit": "Km"}, {"row": 7, "sl": "2.0", "name": "Deep Screening", "unit": ""}, {"row": 8, "sl": "", "name": "By Manual", "unit": "Km"}, {"row": 9, "sl": "", "name": "By Machine", "unit": "Km"}, {"row": 10, "sl": "3.0", "name": "Deep Screening of Points and Crossing (in No.)", "unit": "Nos"}, {"row": 11, "sl": "4.0", "name": "Through ballast renewal", "unit": "Km"}, {"row": 12, "sl": "5.0", "name": "Ballast unloading in Thousand cum.", "unit": "Cum"}, {"row": 13, "sl": "6.0", "name": "L.W.R", "unit": "Nos"}, {"row": 14, "sl": "7.0", "name": "T.F.R.", "unit": "Km"}, {"row": 15, "sl": "8.0", "name": "Destressing.", "unit": "Tmtr."}, {"row": 16, "sl": "9.0", "name": "Thermit Welding", "unit": ""}, {"row": 17, "sl": "", "name": "a) Track maintenance.", "unit": "Nos"}, {"row": 18, "sl": "", "name": "b) Track Renewal", "unit": "Nos"}, {"row": 19, "sl": "10.0", "name": "Glued joint 52 Kg. (in No)", "unit": ""}, {"row": 20, "sl": "", "name": "a) Track maintenance.", "unit": "Nos"}, {"row": 21, "sl": "", "name": "b) Track Renewal", "unit": "Nos"}, {"row": 22, "sl": "11.0", "name": "Glued joint 60 Kg. (in No)", "unit": ""}, {"row": 23, "sl": "", "name": "a) Track maintenance.", "unit": "Nos"}, {"row": 24, "sl": "", "name": "b) Track Renewal", "unit": "Nos"}, {"row": 25, "sl": "12.0", "name": "Removal of buffer rail.", "unit": ""}, {"row": 26, "sl": "13.0", "name": "SEJ ( in no)", "unit": ""}, {"row": 27, "sl": "", "name": "a) Conventional.", "unit": "Nos"}, {"row": 28, "sl": "", "name": "b) Improved", "unit": "Nos"}, {"row": 29, "sl": "", "name": "c) TW SEJ", "unit": "Nos"}, {"row": 30, "sl": "14.0", "name": "Formation Treatment (in Km)", "unit": "Km"}, {"row": 31, "sl": "15.0", "name": "Supporting AT Welds with joggle F/Plate.", "unit": ""}, {"row": 32, "sl": "", "name": "a) 60 kg", "unit": "Nos"}, {"row": 33, "sl": "", "name": "b) 52 kg", "unit": "Nos"}, {"row": 34, "sl": "16.0", "name": "Painting of Rail.(in km)", "unit": ""}, {"row": 35, "sl": "", "name": "a) Track maintenance.", "unit": "Km"}, {"row": 36, "sl": "", "name": "b) Track Renewal", "unit": "Km"}, {"row": 37, "sl": "17.0", "name": "Painting of weld collars", "unit": ""}, {"row": 38, "sl": "", "name": "a) Track maintenance.", "unit": "Nos"}, {"row": 39, "sl": "", "name": "b) Track Renewal", "unit": "Nos"}, {"row": 40, "sl": "18.0", "name": "Greasing of ERC(in km)", "unit": ""}, {"row": 41, "sl": "", "name": "a) Track maintenance.", "unit": "Km"}, {"row": 42, "sl": "", "name": "b) Track Renewal", "unit": "Km"}, {"row": 43, "sl": "19.0", "name": "Toe load measurement (in km)", "unit": "Km"}, {"row": 44, "sl": "20.0", "name": "Replacement of Girder Bridge by New Girder", "unit": "Nos"}, {"row": 45, "sl": "21.0", "name": "Rehabilitation/rebuilding of (distressed) Bridges (in km)", "unit": "Km"}, {"row": 46, "sl": "22.0", "name": "Strengthening of Major Bridge Approaches (in no)", "unit": "Nos"}, {"row": 47, "sl": "23.0", "name": "Laying of Channel Sleepers (including Tie Tek) (in no)", "unit": "Nos"}, {"row": 48, "sl": "24.0", "name": "Painting of Bridge Girder (in no)", "unit": "Nos"}, {"row": 49, "sl": "25.0", "name": "Progress of bridge maintenance work", "unit": "Nos"}, {"row": 50, "sl": "26.0", "name": "New Foot over bridge/Extension of FOB.(in no)", "unit": "Nos"}, {"row": 51, "sl": "27.0", "name": "Provision/Construction of PF Shed", "unit": "Nos"}, {"row": 52, "sl": "28.0", "name": "Raising of PF(in no)", "unit": "Nos"}, {"row": 53, "sl": "29.0", "name": "Exten. Of PF shed (in no)", "unit": "Nos"}, {"row": 54, "sl": "30.0", "name": "PF bench(in no)", "unit": "Nos"}, {"row": 55, "sl": "31.0", "name": "Renovation of station Building (in no)", "unit": "Nos"}, {"row": 56, "sl": "32.0", "name": "Improvement of one Big colony(in no)", "unit": "Nos"}, {"row": 57, "sl": "33.0", "name": "Improvement of Sub Std Qtrs (in no)", "unit": "Nos"}, {"row": 58, "sl": "34.0", "name": "Conversion of aqua privy", "unit": ""}, {"row": 59, "sl": "35.0", "name": "Structural repairs of qtrs.", "unit": "Nos"}, {"row": 60, "sl": "36.0", "name": "Leaky roof treatment (in m2)", "unit": "m²"}, {"row": 61, "sl": "37.0", "name": "Replacement of doors(in no)", "unit": "Nos"}, {"row": 62, "sl": "38.0", "name": "Replacement of window (in no)", "unit": "Nos"}, {"row": 63, "sl": "39.0", "name": "Construction of drain (in Mtrs)", "unit": "Mtr"}, {"row": 64, "sl": "40.0", "name": "Construction of road(in m2)", "unit": "m²"}, {"row": 65, "sl": "41.0", "name": "Provision of Deep Tube well (in no)", "unit": "Nos"}, {"row": 66, "sl": "42.0", "name": "Provision of Hand tube well (in no)", "unit": "Nos"}, {"row": 67, "sl": "43.0", "name": "Renewal of pipe line(in Mtrs)", "unit": "Mtr"}, {"row": 68, "sl": "44.0", "name": "Tap Connection(in no)", "unit": "Nos"}, {"row": 69, "sl": "45.0", "name": "Conversion of aqua privy (in no)", "unit": "Nos"}, {"row": 70, "sl": "46.0", "name": "Construction of Boundary wall (in Mtrs)", "unit": "Mtr"}, {"row": 71, "sl": "47.0", "name": "Provision of concrete Block on Level crossing(in no)", "unit": "Nos"}, {"row": 72, "sl": "48.0", "name": "Up gradation of level crossing.(in no)", "unit": "Nos"}, {"row": 73, "sl": "49.0", "name": "Manning of Unmanned Level Crossing(in no)", "unit": "Nos"}, {"row": 74, "sl": "50.0", "name": "Improvement of Approach Road Gradient on LC (in no)", "unit": "Nos"}, {"row": 75, "sl": "51.0", "name": "Provision of Basic infrastructure deficiency of L/C gate(in no)", "unit": "Nos"}, {"row": 76, "sl": "52.0", "name": "Replacement of Swing door by Lifting Barrier(in no)", "unit": "Nos"}, {"row": 77, "sl": "53.0", "name": "Removal of permanent speed restriction.", "unit": "Nos"}, {"row": 78, "sl": "54.0", "name": "Updating Yard plans", "unit": "Nos"}, {"row": 79, "sl": "55.0", "name": "Updating station Building plan", "unit": "Nos"}, {"row": 80, "sl": "56.0", "name": "Scrap Disposal", "unit": ""}, {"row": 81, "sl": "", "name": "Rail (in MT)", "unit": "MT"}, {"row": 82, "sl": "", "name": "C.I.(in MT)", "unit": "MT"}, {"row": 83, "sl": "", "name": "M.S.(in MT)", "unit": "MT"}, {"row": 84, "sl": "57.0", "name": "Fan shape (T/O)", "unit": ""}, {"row": 85, "sl": "", "name": "a) Through switch & Xing renewal (with sleeper)", "unit": "Set"}, {"row": 86, "sl": "", "name": "b) Through swaitch & Xing renewal (without sleeper)", "unit": "Set"}, {"row": 87, "sl": "58.0", "name": "Through renewal of X-ing (W/o PSC)", "unit": "Nos"}, {"row": 88, "sl": "59.0", "name": "Through renewal of switch (W/o PSC)", "unit": ""}, {"row": 89, "sl": "", "name": "a) 1/2 set Renewal.", "unit": "Nos"}, {"row": 90, "sl": "", "name": "b) Full set Renewal.", "unit": "Nos"}, {"row": 91, "sl": "60.0", "name": "Renewal of Derailing Switches", "unit": ""}, {"row": 92, "sl": "", "name": "a) with PSC", "unit": "Set"}, {"row": 93, "sl": "", "name": "b) without PSC", "unit": "Set"}, {"row": 94, "sl": "61.0", "name": "Renewal of D-Xing (W/o PSC)", "unit": ""}, {"row": 95, "sl": "", "name": "a) 1/2 set", "unit": "Set"}, {"row": 96, "sl": "", "name": "b) Full set.", "unit": "Set"}, {"row": 97, "sl": "62.0", "name": "Renewal of D-Xing (With PSC)", "unit": ""}, {"row": 98, "sl": "", "name": "a) 60 kg", "unit": "Set"}, {"row": 99, "sl": "", "name": "b) 52 kg", "unit": "Set"}, {"row": 100, "sl": "63.0", "name": "Reconditioning.", "unit": ""}, {"row": 101, "sl": "", "name": "a) Xing", "unit": "Nos"}, {"row": 102, "sl": "", "name": "b) Switches.", "unit": "Nos"}, {"row": 103, "sl": "", "name": "c) Derailing switches.", "unit": "Nos"}, {"row": 104, "sl": "64.0", "name": "USFD testing of Rail.(in km)", "unit": "Km"}, {"row": 105, "sl": "65.0", "name": "USFD testing of weld (in no)", "unit": "Nos"}, {"row": 106, "sl": "66.0", "name": "USFD testing of bridge approach (in no)", "unit": "Nos"}, {"row": 107, "sl": "67.0", "name": "USFD testing of fishplate(in no)", "unit": "Nos"}, {"row": 108, "sl": "68.0", "name": "Testing by OMS-2000(in km)", "unit": "Km"}, {"row": 109, "sl": "69.0", "name": "Super check USFD", "unit": "Km"}, {"row": 110, "sl": "70.0", "name": "Tie tamping (Km.)", "unit": "Km"}, {"row": 111, "sl": "71.0", "name": "Points & Crossings tamping(No.)", "unit": "Nos"}, {"row": 112, "sl": "72.0", "name": "PQRS", "unit": ""}, {"row": 113, "sl": "", "name": "a) PQRS primary renewal (in km)", "unit": "Km"}, {"row": 114, "sl": "", "name": "b) PQRS secondary renewal (in km)", "unit": "Km"}, {"row": 115, "sl": "73.0", "name": "Working of BRM(Km)", "unit": "Km"}, {"row": 116, "sl": "74.0", "name": "Working of FRM(Km)", "unit": "Km"}, {"row": 117, "sl": "75.0", "name": "Working of DGs(in km)", "unit": "Km"}, {"row": 118, "sl": "76.0", "name": "Renewal of Points & crossing by T-28 M/C(in no)", "unit": "Nos"}, {"row": 119, "sl": "77.0", "name": "Position of small track machine", "unit": ""}, {"row": 120, "sl": "78.0", "name": "Execution of pending license", "unit": ""}, {"row": 121, "sl": "79.0", "name": "Earning from land", "unit": ""}, {"row": 122, "sl": "80.0", "name": "Removal of Encroachment", "unit": ""}, {"row": 123, "sl": "", "name": "a) Hard Type", "unit": "Nos"}, {"row": 124, "sl": "", "name": "b) Soft Type", "unit": "Nos"}, {"row": 125, "sl": "81.0", "name": "Revision of license fee", "unit": "Nos"}, {"row": 126, "sl": "82.0", "name": "Certification of land plan", "unit": "Nos"}, {"row": 127, "sl": "83.0", "name": "Afforestation", "unit": ""}, {"row": 128, "sl": "", "name": "a) Jatropha", "unit": "Nos"}, {"row": 129, "sl": "", "name": "b) Other than Jatropha", "unit": "Nos"}, {"row": 130, "sl": "84.0", "name": "Vacancy position of Mate(in no)", "unit": "Nos"}, {"row": 131, "sl": "85.0", "name": "Vacancy position of Keyman(in no)", "unit": "Nos"}, {"row": 132, "sl": "86.0", "name": "Vacancy position of Gateman(in no)", "unit": "Nos"}, {"row": 133, "sl": "87.0", "name": "Vacancy position of Trackman(in no)", "unit": "Nos"}, {"row": 134, "sl": "88.0", "name": "Vacancy position of Track Maintainer - I", "unit": "Nos"}, {"row": 135, "sl": "89.0", "name": "Vacancy position of Track Maintainer - II", "unit": "Nos"}, {"row": 136, "sl": "90.0", "name": "Vacancy position of Track Maintainer - III", "unit": "Nos"}, {"row": 137, "sl": "91.0", "name": "Vacancy position of Track Maintainer - IV", "unit": "Nos"}, {"row": 138, "sl": "92.0", "name": "Rail failure(in no)", "unit": "Nos"}, {"row": 139, "sl": "93.0", "name": "Weld failure(in no)", "unit": "Nos"}, {"row": 140, "sl": "94.0", "name": "Accidents on Engg. A/c.", "unit": "Nos"}, {"row": 141, "sl": "95.0", "name": "Attention of Points & Crossing", "unit": "Nos"}, {"row": 142, "sl": "96.0", "name": "Attention of Level Crossing", "unit": "Nos"}, {"row": 143, "sl": "97.0", "name": "Attention of SEJ", "unit": "Nos"}, {"row": 144, "sl": "98.0", "name": "Attention of Bridge", "unit": "Nos"}, {"row": 145, "sl": "99.0", "name": "Attention of Glued Joint", "unit": "Nos"}, {"row": 146, "sl": "100.0", "name": "Attention of Diamond Crossing", "unit": "Nos"}];
+
+const units = {HGY:"SSE/P.WAY/HGY",TAK:"SSE/P.WAY/TAK",LLH:"SSE/P.WAY/LLH",BLY:"SSE/WORKS/BLY"};
+const credentials={HGY:"HGY",TAK:"TAK",LLH:"LLH",BLY:"BLY",ADMIN:"ADMIN"};
+const key=()=>"pcdo_demo_v2";
+let db=JSON.parse(localStorage.getItem(key())||"null")||{items:initialItems.map(x=>({...x,active:true})),entries:{},adminEdits:{}};
+db.items??=initialItems.map(x=>({...x,active:true}));db.entries??={};db.adminEdits??={};
+let currentRole=null;
+function persist(){localStorage.setItem(key(),JSON.stringify(db));const s=document.getElementById("saveStatus");if(s)s.textContent="Saved locally";}
+function period(){return document.getElementById("month").value||"2026-11";}
+function entryKey(u,m=period()){return m+"|"+u;}
+function activeItems(){return db.items.filter(x=>x.active!==false);}
+function getEntry(u,id,m=period()){return (db.entries[entryKey(u,m)]||{})[id]||{progress:"",location:"",remarks:"",submitted:false};}
+function n(v){let x=Number(v);return v!==""&&v!==null&&v!==undefined&&Number.isFinite(x)?x:0;}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fiscalMonths(m=period()){let [y,mo]=m.split("-").map(Number),start=mo>=4?y:y-1;return Array.from({length:12},(_,i)=>{let d=new Date(start,i+3,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");});}
+function cumulative(id,unit=null){return fiscalMonths().reduce((sum,m)=>sum+n(unit?getEntry(unit,id,m).progress:monthlyTotal(id,m)),0);}
+function adminEdit(id,m=period()){return db.adminEdits[m+"|"+id]||{};}
+function monthlyTotal(id,m=period()){
+ const override=adminEdit(id,m).total;
+ if(String((db.items.find(x=>String(x.row)===String(id))||{}).sl||"").startsWith("69")&&override!==undefined&&override!=="")return n(override);
+ return Object.keys(units).reduce((s,u)=>s+n(getEntry(u,id,m).progress),0);
+}
+function isAdmin(){return currentRole==="ADMIN";}
+function setCell(u,id,field,value,m=period()){
+ db.entries[entryKey(u,m)]??={};db.entries[entryKey(u,m)][id]??={progress:"",location:"",remarks:"",submitted:false};
+ db.entries[entryKey(u,m)][id][field]=value;db.entries[entryKey(u,m)].__submitted=false;
+}
+function locationSummary(id){
+ let parts=[];Object.keys(units).forEach(u=>{let d=getEntry(u,id);if(n(d.progress)>0&&d.location.trim())parts.push(u+": "+d.location.trim());});
+ return parts.join(" | ");
+}
+function remarksSummary(id){
+ let parts=[];Object.keys(units).forEach(u=>{let d=getEntry(u,id);if(d.remarks.trim())parts.push(u+": "+d.remarks.trim());});
+ return parts.join(" | ");
+}
+function draw(){
+ if(!currentRole)return;
+ const admin=isAdmin(),items=activeItems();
+ document.getElementById("entryPanel").classList.toggle("hidden",admin);
+ document.getElementById("adminPanel").classList.toggle("hidden",!admin);
+ document.getElementById("masterPanel").classList.toggle("hidden",!admin);
+ document.getElementById("entryTitle").textContent=admin?"Unit monthly entry":"Monthly entry — "+units[currentRole];
+ const rows=document.getElementById("entryRows");rows.innerHTML="";
+ if(!admin)items.forEach(it=>{
+  const d=getEntry(currentRole,it.row),cum=cumulative(it.row,currentRole);
+  rows.insertAdjacentHTML("beforeend",`<tr><td>${esc(it.sl)}</td><td class="itemname">${esc(it.name)}</td><td>${esc(it.unit)}</td>
+  <td><input type="number" step="any" data-unit="${currentRole}" data-id="${it.row}" data-field="progress" value="${esc(d.progress)}" aria-label="Progress"></td>
+  <td><textarea data-unit="${currentRole}" data-id="${it.row}" data-field="location">${esc(d.location)}</textarea></td>
+  <td><textarea data-unit="${currentRole}" data-id="${it.row}" data-field="remarks">${esc(d.remarks)}</textarea></td><td><b>${cum.toLocaleString("en-IN")}</b></td></tr>`);
+ });
+ drawAdmin();drawStats();drawMaster();
+}
+function drawStats(){
+ const admin=isAdmin(),m=period(),submitted=Object.keys(units).filter(u=>(db.entries[m+"|"+u]||{}).__submitted).length;
+ document.getElementById("stats").innerHTML=`<div class="stat"><span class="hint">Reporting period</span><b>${esc(m)}</b></div><div class="stat"><span class="hint">Active master items</span><b>${activeItems().length}</b></div><div class="stat"><span class="hint">Unit reports submitted</span><b>${submitted} / 4</b></div><div class="stat"><span class="hint">Current view</span><b style="font-size:18px">${admin?"Admin":"Unit"}</b></div>`;
+}
+function drawAdmin(){
+ const tb=document.getElementById("adminRows");tb.innerHTML="";
+ activeItems().forEach(it=>{
+  const id=it.row,vals=Object.keys(units).map(u=>getEntry(u,id)),special=String(it.sl).startsWith("69");
+  const calc=vals.reduce((s,d)=>s+n(d.progress),0),ed=adminEdit(id);
+  const total=special&&ed.total!==undefined&&ed.total!==""?n(ed.total):calc;
+  const loc=ed.location!==undefined?ed.location:locationSummary(id);
+  const rem=ed.remarks!==undefined?ed.remarks:remarksSummary(id);
+  const cum=cumulative(id);
+  tb.insertAdjacentHTML("beforeend",`<tr><td>${esc(it.sl)}</td><td class="itemname">${esc(it.name)}</td><td>${esc(it.unit)}</td>
+   ${Object.keys(units).map(u=>`<td><input type="number" step="any" data-admin-unit="${u}" data-id="${id}" value="${esc(getEntry(u,id).progress)}" aria-label="${u} progress"></td>`).join("")}
+   <td>${special?`<input type="number" step="any" data-admin-total="${id}" value="${esc(ed.total!==undefined?ed.total:calc)}" aria-label="Total monthly progress">`:`<b>${total.toLocaleString("en-IN")}</b>`}</td>
+   <td><textarea data-admin-field="location" data-id="${id}" aria-label="Location">${esc(loc)}</textarea></td>
+   <td><textarea data-admin-field="remarks" data-id="${id}" aria-label="Remarks">${esc(rem)}</textarea></td>
+   <td><b>${cum.toLocaleString("en-IN")}</b></td></tr>`);
+ });
+}
+function drawMaster(){
+ const el=document.getElementById("masterItems");el.innerHTML=activeItems().slice(0,180).map(it=>`<div class="row" style="border-bottom:1px solid #e7eeee;padding:6px 0"><span style="min-width:45px">${esc(it.sl)}</span><span style="flex:1">${esc(it.name)}</span><span class="hint">${esc(it.unit)}</span><button class="danger" data-deactivate="${it.row}">Deactivate</button></div>`).join("");
+}
+function login(role){
+ currentRole=role;document.getElementById("loginPanel").classList.add("hidden");document.getElementById("portal").classList.remove("hidden");
+ document.getElementById("signedInAs").textContent=role==="ADMIN"?"Admin Office — AEN/LLH":units[role];draw();
+}
+document.getElementById("loginForm").addEventListener("submit",e=>{
+ e.preventDefault();const id=document.getElementById("loginId").value.trim().toUpperCase(),pw=document.getElementById("loginPassword").value;
+ if(credentials[id]&&credentials[id]===pw){document.getElementById("loginError").textContent="";login(id);}
+ else document.getElementById("loginError").textContent="Invalid Login ID or Password.";
+});
+document.getElementById("logoutBtn").onclick=()=>{currentRole=null;document.getElementById("portal").classList.add("hidden");document.getElementById("loginPanel").classList.remove("hidden");document.getElementById("loginForm").reset();};
+document.getElementById("entryRows").addEventListener("input",e=>{
+ const t=e.target;if(!t.dataset.id)return;setCell(t.dataset.unit,t.dataset.id,t.dataset.field,t.value);persist();
+});
+document.getElementById("entryRows").addEventListener("change",()=>draw());
+document.getElementById("adminRows").addEventListener("input",e=>{
+ const t=e.target,id=t.dataset.id;
+ if(t.dataset.adminUnit){setCell(t.dataset.adminUnit,id,"progress",t.value);}
+ else if(t.dataset.adminTotal){db.adminEdits[period()+"|"+id]??={};db.adminEdits[period()+"|"+id].total=t.value;}
+ else if(t.dataset.adminField){db.adminEdits[period()+"|"+id]??={};db.adminEdits[period()+"|"+id][t.dataset.adminField]=t.value;}
+ persist();
+});
+document.getElementById("adminRows").addEventListener("change",()=>draw());
+document.getElementById("saveBtn").onclick=()=>{persist();alert("Draft saved in this browser.");};
+document.getElementById("submitBtn").onclick=()=>{if(!confirm("Submit this unit's monthly report to Admin?"))return;db.entries[entryKey(currentRole)]??={};db.entries[entryKey(currentRole)].__submitted=true;persist();drawStats();alert("Submitted in this local demo.");};
+document.getElementById("clearBtn").onclick=()=>{if(confirm("Clear all entries for this unit and month?")){delete db.entries[entryKey(currentRole)];persist();draw();}};
+document.getElementById("month").onchange=draw;
+document.getElementById("addItem").onclick=()=>{let sl=document.getElementById("newSl").value.trim(),name=document.getElementById("newName").value.trim(),unit=document.getElementById("newUnit").value.trim();if(!name){alert("Enter item description.");return;}let id=Math.max(0,...db.items.map(x=>Number(x.row)||0))+1;db.items.push({row:id,sl,name,unit,active:true});persist();draw();document.getElementById("newSl").value=document.getElementById("newName").value=document.getElementById("newUnit").value="";};
+document.getElementById("masterItems").addEventListener("click",e=>{let id=e.target.dataset.deactivate;if(id&&confirm("Deactivate this item? It will be hidden from new entries.")){let it=db.items.find(x=>String(x.row)===String(id));if(it)it.active=false;persist();draw();}});
+function exportCSV(){
+ let rows=[["Sl No","Item","Unit","HGY Progress","TAK Progress","LLH Progress","BLY Progress","Total monthly progress","Location","Remarks","Cumulative Progress (Apr-Mar)"]];
+ activeItems().forEach(it=>{let ds=Object.keys(units).map(u=>getEntry(u,it.row)),ed=adminEdit(it.row),tot=monthlyTotal(it.row),loc=ed.location!==undefined?ed.location:locationSummary(it.row),rem=ed.remarks!==undefined?ed.remarks:remarksSummary(it.row);rows.push([it.sl,it.name,it.unit,...ds.map(d=>d.progress),tot,loc,rem,cumulative(it.row)]);});
+ let csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ let blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="AENLLH_PCDO_"+period()+".csv";a.click();URL.revokeObjectURL(a.href);
+}
+document.getElementById("exportBtn").onclick=exportCSV;document.getElementById("printBtn").onclick=()=>window.print();
+</script>
+</body></html>
